@@ -39,7 +39,7 @@ import {
 import { generatePrecommitment } from '../kohaku-helper';
 
 export default function AegisDashboard() {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chainId } = useAccount();
   const { connect } = useConnect();
   const { disconnect } = useDisconnect();
   const { writeContractAsync } = useWriteContract();
@@ -348,7 +348,7 @@ export default function AegisDashboard() {
         0, // Account index
         depositIndex,
         MOCK_ENTRYPOINT_ADDRESS,
-        31337 // Hardhat localhost chain ID
+        chainId || 31337 // Dynamic chain ID from connected wallet, default to 31337
       );
 
       setShieldStatus(`Depositing and shielding ${shieldAmount} aeUSD into treasury...`);

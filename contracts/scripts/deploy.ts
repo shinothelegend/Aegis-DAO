@@ -1,35 +1,43 @@
-import { ethers } from "hardhat";
+import hre, { ethers } from "hardhat";
 
 async function main() {
-  console.log("Starting deployment...");
+  console.log(`Starting deployment on network: ${hre.network.name}...`);
 
-  // 1. Deploy SemaphoreVerifier
-  console.log("Deploying SemaphoreVerifier...");
-  const SemaphoreVerifier = await ethers.getContractFactory("SemaphoreVerifier");
-  const verifier = await SemaphoreVerifier.deploy();
-  await verifier.waitForDeployment();
-  const verifierAddress = await verifier.getAddress();
-  console.log(`SemaphoreVerifier deployed to: ${verifierAddress}`);
+  let semaphoreAddress: string;
 
-  // 2. Deploy PoseidonT3 library
-  console.log("Deploying PoseidonT3...");
-  const PoseidonT3 = await ethers.getContractFactory("PoseidonT3");
-  const poseidonT3 = await PoseidonT3.deploy();
-  await poseidonT3.waitForDeployment();
-  const poseidonT3Address = await poseidonT3.getAddress();
-  console.log(`PoseidonT3 deployed to: ${poseidonT3Address}`);
+  if (hre.network.name === "sepolia" || hre.network.name === "arbitrumSepolia") {
+    // Use official Semaphore v4 deployment address
+    semaphoreAddress = "0x8A1fd199516489B0Fb7153EB5f075cDAC83c693D";
+    console.log(`Using official Semaphore V4 address: ${semaphoreAddress}`);
+  } else {
+    // 1. Deploy SemaphoreVerifier
+    console.log("Deploying SemaphoreVerifier...");
+    const SemaphoreVerifier = await ethers.getContractFactory("SemaphoreVerifier");
+    const verifier = await SemaphoreVerifier.deploy();
+    await verifier.waitForDeployment();
+    const verifierAddress = await verifier.getAddress();
+    console.log(`SemaphoreVerifier deployed to: ${verifierAddress}`);
 
-  // 3. Deploy Semaphore
-  console.log("Deploying Semaphore...");
-  const Semaphore = await ethers.getContractFactory("Semaphore", {
-    libraries: {
-      PoseidonT3: poseidonT3Address,
-    },
-  });
-  const semaphore = await Semaphore.deploy(verifierAddress);
-  await semaphore.waitForDeployment();
-  const semaphoreAddress = await semaphore.getAddress();
-  console.log(`Semaphore deployed to: ${semaphoreAddress}`);
+    // 2. Deploy PoseidonT3 library
+    console.log("Deploying PoseidonT3...");
+    const PoseidonT3 = await ethers.getContractFactory("PoseidonT3");
+    const poseidonT3 = await PoseidonT3.deploy();
+    await poseidonT3.waitForDeployment();
+    const poseidonT3Address = await poseidonT3.getAddress();
+    console.log(`PoseidonT3 deployed to: ${poseidonT3Address}`);
+
+    // 3. Deploy Semaphore
+    console.log("Deploying Semaphore...");
+    const Semaphore = await ethers.getContractFactory("Semaphore", {
+      libraries: {
+        PoseidonT3: poseidonT3Address,
+      },
+    });
+    const semaphore = await Semaphore.deploy(verifierAddress);
+    await semaphore.waitForDeployment();
+    semaphoreAddress = await semaphore.getAddress();
+    console.log(`Semaphore deployed to: ${semaphoreAddress}`);
+  }
 
   // 3. Deploy AegisDAO
   console.log("Deploying AegisDAO...");
@@ -67,7 +75,6 @@ async function main() {
 
   console.log("Deployment complete!");
   console.log("----------------------------------");
-  console.log(`SEMAPHORE_VERIFIER_ADDRESS="${verifierAddress}"`);
   console.log(`SEMAPHORE_ADDRESS="${semaphoreAddress}"`);
   console.log(`AEGIS_DAO_ADDRESS="${aegisDaoAddress}"`);
   console.log(`MOCK_ERC20_ADDRESS="${mockErc20Address}"`);
